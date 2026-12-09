@@ -1,4 +1,4 @@
-# rustyc++
+# Stannum
 
 Minimal C++ ↔ Rust interop driven by one TOML spec.
 
@@ -51,7 +51,7 @@ On Windows, run CMake from a shell where `cargo` is on `PATH`
 |------|---------|
 | `codegen/` | Generator: `generate.py`, `spec_loader.py`, `types_map.py`, `emit_rust.py`, `emit_cpp.py` |
 | `codegen/templates/` | Reference templates for the generated code shapes |
-| `cmake/Rustycpp.cmake` | Provides `rustycpp_add_bindings()` |
+| `cmake/Stannum.cmake` | Provides `stannum_add_bindings()` |
 | `CMakeLists.txt` | Entry point; defines the options listed below |
 | `codegen_config.toml` | The spec used by this repository |
 | `codegen_config.example.toml` | A commented example covering every section |
@@ -91,39 +91,39 @@ checked with `static_assert` in C++ and `const _: () = assert!(...)` in Rust.
 ## Using it in a project
 
 Copy or submodule this repository into your project (for example into
-`third_party/rustycpp`), then configure it from your own `CMakeLists.txt`:
+`third_party/stannum`), then configure it from your own `CMakeLists.txt`:
 
 ```cmake
-set(RUSTYCPP_RUST_DIR ${CMAKE_SOURCE_DIR}/mycrate)     # Cargo crate, crate-type = ["staticlib"]
-set(RUSTYCPP_CPP_DIR  ${CMAKE_SOURCE_DIR}/mycpp/src)   # your C++ implementations
-set(RUSTYCPP_SPEC     ${CMAKE_SOURCE_DIR}/bindings.toml)
-add_subdirectory(third_party/rustycpp)
+set(STANNUM_RUST_DIR ${CMAKE_SOURCE_DIR}/mycrate)     # Cargo crate, crate-type = ["staticlib"]
+set(STANNUM_CPP_DIR  ${CMAKE_SOURCE_DIR}/mycpp/src)   # your C++ implementations
+set(STANNUM_SPEC     ${CMAKE_SOURCE_DIR}/bindings.toml)
+add_subdirectory(third_party/stannum)
 
-target_link_libraries(my_target PRIVATE rustycpp::rustycpp)
+target_link_libraries(my_target PRIVATE stannum::stannum)
 ```
 
 Options, set before `add_subdirectory` (or with `-D`):
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
-| `RUSTYCPP_RUST_DIR` | `<root>/rust` | Crate directory containing `Cargo.toml` |
-| `RUSTYCPP_SPEC` | `<root>/codegen_config.toml` | The binding spec |
-| `RUSTYCPP_CPP_DIR` | `<root>/cpp/src` | Directory globbed for `*.cpp` |
-| `RUSTYCPP_CPP_SOURCES` | empty | Explicit source list; overrides the glob |
-| `RUSTYCPP_CPP_EXCLUDE` | `/main\.cpp$` | Regex of globbed files to leave out |
-| `RUSTYCPP_INCLUDE_DIRS` | `RUSTYCPP_CPP_DIR` | Extra public include directories |
-| `RUSTYCPP_CRATE` | read from `Cargo.toml` | Cargo package name |
-| `RUSTYCPP_CXX_STANDARD` | `20` | C++ standard for the public headers |
-| `RUSTYCPP_BUILD_APP` | `OFF` | Also build a demo executable |
-| `RUSTYCPP_APP_MAIN` | `<root>/cpp/src/main.cpp` | Entry file for the demo executable |
+| `STANNUM_RUST_DIR` | `<root>/rust` | Crate directory containing `Cargo.toml` |
+| `STANNUM_SPEC` | `<root>/codegen_config.toml` | The binding spec |
+| `STANNUM_CPP_DIR` | `<root>/cpp/src` | Directory globbed for `*.cpp` |
+| `STANNUM_CPP_SOURCES` | empty | Explicit source list; overrides the glob |
+| `STANNUM_CPP_EXCLUDE` | `/main\.cpp$` | Regex of globbed files to leave out |
+| `STANNUM_INCLUDE_DIRS` | `STANNUM_CPP_DIR` | Extra public include directories |
+| `STANNUM_CRATE` | read from `Cargo.toml` | Cargo package name |
+| `STANNUM_CXX_STANDARD` | `20` | C++ standard for the public headers |
+| `STANNUM_BUILD_APP` | `OFF` | Also build a demo executable |
+| `STANNUM_APP_MAIN` | `<root>/cpp/src/main.cpp` | Entry file for the demo executable |
 
 Relative paths are resolved against the consuming project's root.
 
 What this gives you:
 
-- A static library `rustycpp` (alias `rustycpp::rustycpp`) that contains your
+- A static library `stannum` (alias `stannum::stannum`) that contains your
   C++ sources and the generated C++ code. It links your Rust crate transitively.
-- `#include "generated.hpp"` in any target that links `rustycpp::rustycpp`.
+- `#include "generated.hpp"` in any target that links `stannum::stannum`.
 - Generated files in `<build>/<name>_generated/`, created at configure time and
   regenerated on build when the spec, the generator or the templates change.
 - The Rust crate receives the path of `generated.rs` through `CODEGEN_RS`. Your
@@ -133,7 +133,7 @@ What this gives you:
   include!(env!("CODEGEN_RS"));
   ```
 
-- The Cargo package name is used as the CMake target name. Set `RUSTYCPP_CRATE`
+- The Cargo package name is used as the CMake target name. Set `STANNUM_CRATE`
   only if you need to override what is read from `Cargo.toml`.
 
 If your project already imports the crate with Corrosion, the existing target is
@@ -151,7 +151,7 @@ This writes `generated.rs`, `generated.hpp` and `generated.cpp` into the output
 directory. It is useful for checking a spec before a build:
 
 ```sh
-python3 codegen/generate.py --spec codegen_config.example.toml --out-dir /tmp/rustycpp-check
+python3 codegen/generate.py --spec codegen_config.example.toml --out-dir /tmp/stannum-check
 ```
 
 ## Adding an API
