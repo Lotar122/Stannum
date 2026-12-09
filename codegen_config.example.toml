@@ -1,0 +1,111 @@
+# Example binding spec for rustyc++. Copy to codegen_config.toml and edit.
+#
+# Sections:
+#   [[include]]  extra #include lines, per language (for = "rs" or "cpp")
+#   [[enum]]     i32-backed enums shared by both sides
+#   [[struct]]   #[repr(C)] / C-compatible structs, layout-checked at build time
+#   [[function]] extern "C" entry points; from = "rs" or "cpp" says who implements it
+#
+# Types: primitives (bool, u8..u64, i8..i64, f32, f64, size_t), enum and struct
+# names, c_str (const char*), and pointers like "Pair*", "const Pair*", "void*".
+# Only one pointer level is supported.
+
+# ---- Includes -------------------------------------------------------------
+# Rust: becomes `use <path>;` at the top of generated.rs, e.g.
+#   [[include]]
+#   for = "rs"
+#   path = "std::sync::Mutex"
+
+# C++: becomes `#include <path>` in generated.hpp.
+[[include]]
+for = "cpp"
+path = "<cstdio>"
+
+# Raw lines are copied verbatim instead of generated from `path`.
+# [[include]]
+# for = "cpp"
+# raw = "#include \"my_extra_header.hpp\""
+
+# ---- Enums ----------------------------------------------------------------
+# Event: 0 = Undefined, 1 = OnHandle, 2 = OnRender.
+[[enum]]
+name = "Event"
+doc = "Events broadcast to the Rust side."
+variants = [
+  { name = "Undefined", value = 0 },
+  { name = "OnHandle",  value = 1 },
+  { name = "OnRender",  value = 2 },
+]
+
+# ---- Structs --------------------------------------------------------------
+# Field order matters: layout (size, alignment, offsets) is computed and
+# checked with static_assert on both sides.
+[[struct]]
+name = "Point"
+doc = "A 2D point in pixels."
+fields = [
+  { name = "x", type = "i32" },
+  { name = "y", type = "i32" },
+]
+
+[[struct]]
+name = "Pixel"
+doc = "Mixed sizes to show padding: 1 + 3 pad + 4 = 8 bytes."
+fields = [
+  { name = "alpha", type = "u8" },
+  { name = "value", type = "u32" },
+]
+
+# ---- Functions implemented in Rust (from = "rs") --------------------------
+# Rust must provide `<name>_impl` in rust/src/lib.rs. The generated wrapper
+# catches panics and returns a zeroed or first-variant value.
+
+# Loads hooks.toml and modules.toml (paths relative to root). Call once before
+# broadcast_event_c. Returns 0 on success, 1 on failure (including a second call).
+[[function]]
+name = "wasmrust_init"
+from = "rs"
+return = "u8"
+params = [
+  { type = "c_str", name = "root" },
+  { type = "c_str", name = "hooks" },
+  { type = "c_str", name = "modules" },
+]
+
+# Returns 0 on success, 1 on failure.
+[[function]]
+name = "broadcast_event_c"
+from = "rs"
+return = "u8"
+params = [{ type = "Event", name = "event" }]
+
+# Passing a struct and a pointer, returning void.
+[[function]]
+name = "move_point"
+from = "rs"
+return = "void"
+params = [
+  { type = "Point*", name = "p" },
+  { type = "i32", name = "dx" },
+  { type = "i32", name = "dy" },
+]
+
+# ---- Functions implemented in C++ (from = "cpp") --------------------------
+# C++ must provide `<name>_impl` in cpp/src/. generated.cpp wraps it in an
+# extern "C" entry point that catches exceptions. Rust calls it through the
+# `unsafe extern "C"` declaration in generated.rs.
+[[function]]
+name = "host_init"
+from = "cpp"
+return = "u8"
+params = [
+  { type = "c_str", name = "path" },
+]
+
+[[function]]
+name = "log_pixel"
+from = "cpp"
+return = "void"
+params = [
+  { type = "const Pixel*", name = "px" },
+]
